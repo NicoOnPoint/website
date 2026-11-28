@@ -1,31 +1,49 @@
 (() => {
-  // Public accommodation referrals, not verified booking identities.
+  // Public accommodation and partner referrals, not verified booking identities.
   const hostCode=new URLSearchParams(location.search).get('host');
   const hosts={
+    'kott-butik-hagfors':{name:'Kött Butik Hagfors',address:'Hagmans väg 12, 683 33 Hagfors',partner:true},
     'lil-udden':{name:'Lil Udden',address:''},
     'charming-family-friendly-villa':{name:'Charming Family-Friendly Villa',address:'De Geersgatan 41, 682 60 Lesjöfors, Sweden'},
     'lilla-alva':{name:'Lilla Älva',address:'Svartå 10, Filipstad, Värmland, Sweden'},
     'stuga-fyra-sasonger':{name:'Stuga Fyra Säsonger - Fishing - Skiing - Hottub',address:'Kalhyttevägen Appartement 25 - Kalhyttan Sportsbyn, 682 91 Filipstad, Sweden'}
   };
   const diningHost=Object.prototype.hasOwnProperty.call(hosts,hostCode)?hosts[hostCode]:null;
-  const diningPage=!!document.querySelector('.guest-dining-topbar');
   const hostCopy={
     nl:{stay:'Private dining tijdens uw verblijf bij',known:'Uw accommodatie is al ingevuld. Een advertentielink is niet nodig.',optional:'(optioneel)',guests:'Aantal gasten'},
     en:{stay:'Private dining during your stay at',known:'Your accommodation is already filled in. A listing link is not needed.',optional:'(optional)',guests:'Number of guests'},
     sv:{stay:'Privat middag under din vistelse på',known:'Ditt boende är redan ifyllt. Ingen annonslänk behövs.',optional:'(valfritt)',guests:'Antal gäster'}
   }[document.documentElement.lang];
-  if(diningPage&&diningHost&&hostCopy){
-    document.querySelectorAll('.languages a, a[href*="private-dining-request.html"], a[data-dining-link]').forEach(link=>{
+  const partnerCopy={
+    nl:{welcome:'Welkom via Kött Butik Hagfors',intro:'Een persoonlijk 3-gangendiner bij u thuis of in uw vakantiehuis in Värmland. Barbara verzorgt de voorbereiding, het koken en het serveren, zodat u tijd heeft voor elkaar.',via:'Uw aanvraag komt via Kött Butik Hagfors. Vul hieronder de locatie van uw diner in.',place:'Naam van de dinerlocatie',address:'Adres van uw diner'},
+    en:{welcome:'Welcome via Kött Butik Hagfors',intro:'A personal three-course dinner at your home or holiday home in Värmland. Barbara takes care of preparation, cooking and serving, leaving you time for each other.',via:'Your enquiry comes via Kött Butik Hagfors. Please enter your dinner location below.',place:'Name of the dinner venue',address:'Dinner address'},
+    sv:{welcome:'Välkommen via Kött Butik Hagfors',intro:'En personlig trerättersmiddag hemma hos dig eller i ditt fritidshus i Värmland. Barbara sköter förberedelser, matlagning och servering, så att ni får tid för varandra.',via:'Din förfrågan kommer via Kött Butik Hagfors. Fyll i platsen för middagen nedan.',place:'Namn på platsen för middagen',address:'Adress för middagen'}
+  }[document.documentElement.lang];
+  if(diningHost&&hostCopy){
+    document.querySelectorAll('a[href]').forEach(link=>{
       const target=new URL(link.getAttribute('href'),location.href);
-      if(target.origin!==location.origin)return;
+      if(target.origin!==location.origin||!target.pathname.endsWith('.html'))return;
       target.searchParams.set('host',hostCode);
       link.href=target.href;
     });
-    const intro=document.querySelector('.subhero-content');
+    if(diningHost.partner){
+      const banner=document.createElement('aside');
+      banner.className='shell';
+      banner.setAttribute('aria-label',diningHost.name);
+      banner.style.cssText='margin:24px auto;padding:18px 24px;border:1px solid var(--gold);border-radius:12px;background:var(--navy-2);color:var(--gold-light);font-size:1.1rem';
+      const title=document.createElement('strong');title.textContent=partnerCopy.welcome;
+      banner.append(title);
+      document.querySelector('main')?.prepend(banner);
+    }
+    const intro=document.querySelector('.guest-dining-topbar')?document.querySelector('.subhero-content'):null;
     if(intro){
       const note=document.createElement('p');
-      note.textContent=`${hostCopy.stay} ${diningHost.name}${diningHost.address?` · ${diningHost.address}`:''}`;
+      note.textContent=diningHost.partner?`${partnerCopy.welcome} · ${diningHost.address}`:`${hostCopy.stay} ${diningHost.name}${diningHost.address?` · ${diningHost.address}`:''}`;
       intro.append(note);
+      if(diningHost.partner){
+        intro.querySelector('.eyebrow').textContent=partnerCopy.welcome;
+        intro.querySelector('h1 + p').textContent=partnerCopy.intro;
+      }
     }
   }
 
@@ -140,10 +158,19 @@
       if(diningHost){
         const accommodation=form.querySelector('[name="accommodation"]');
         const address=form.querySelector('[name="location"]');
-        accommodation.value=accommodation.defaultValue=diningHost.name;accommodation.readOnly=true;
-        address.value=address.defaultValue=diningHost.address;address.readOnly=!!diningHost.address;
+        if(diningHost.partner){
+          const status=form.querySelector('[data-dining-host-status]');
+          status.textContent=partnerCopy.via;status.hidden=false;
+          form.querySelector('label[for="accommodation"]').firstChild.textContent=partnerCopy.place+' ';
+          form.querySelector('label[for="location"]').firstChild.textContent=partnerCopy.address+' ';
+          const referral=document.createElement('input');referral.type='hidden';referral.name='referral_partner';referral.value=diningHost.name;form.append(referral);
+          const referralCode=document.createElement('input');referralCode.type='hidden';referralCode.name='referral_code';referralCode.value=hostCode;form.append(referralCode);
+        }else{
+          accommodation.value=accommodation.defaultValue=diningHost.name;accommodation.readOnly=true;
+          address.value=address.defaultValue=diningHost.address;address.readOnly=!!diningHost.address;
+        }
         const code=form.querySelector('[name="accommodation_code"]');
-        code.value=code.defaultValue=hostCode;
+        code.value=code.defaultValue=diningHost.partner?'':hostCode;
         const subject=form.querySelector('[name="subject"]');
         subject.value=subject.defaultValue=`Private Dining request - ${diningHost.name} (${document.documentElement.lang.toUpperCase()})`;
       }else if(hostCode){
