@@ -26,12 +26,14 @@
       target.searchParams.set('host',hostCode);
       link.href=target.href;
     });
-    if(diningHost.partner){
+    {
       const banner=document.createElement('aside');
       banner.className='shell';
       banner.setAttribute('aria-label',diningHost.name);
       banner.style.cssText='margin:24px auto;padding:18px 24px;border:1px solid var(--gold);border-radius:12px;background:var(--navy-2);color:var(--gold-light);font-size:1.1rem';
-      const title=document.createElement('strong');title.textContent=partnerCopy.welcome;
+      const title=document.createElement('strong');
+      const welcome={nl:'Welkom via',en:'Welcome via',sv:'Välkommen via'}[document.documentElement.lang];
+      title.textContent=`${welcome} ${diningHost.name}`;
       banner.append(title);
       document.querySelector('main')?.prepend(banner);
     }
